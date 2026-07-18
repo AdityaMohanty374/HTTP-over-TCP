@@ -37,7 +37,7 @@ class DELETE:
 
 def write_http_mssg(request:GET_PUT_HEAD):
     with open("http_request.txt", "a") as f:
-        f.write(request.method+" "+request.req_url+" "+request.version+"\n")
+        f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
         f.write("Host: "+request.host+"\n")
         f.write("User-Agent: "+request.user_agent+"\n")
         f.write("Accept: "+request.accept+"\n")
@@ -47,7 +47,7 @@ def write_http_mssg(request:GET_PUT_HEAD):
     
 def write_preflight_http_check(request:preflight_request):
     with open("http_request.txt", "a") as f:
-        f.write(request.method+" "+request.req_url+" "+request.version+"\n")
+        f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
         f.write("Host: "+request.host+"\n")
         f.write("Accept: "+request.accept+"\n")
         f.write("Accept-Language: "+request.accept_lang+"\n")
@@ -60,7 +60,7 @@ def write_preflight_http_check(request:preflight_request):
 
 def write_delete_http(request:DELETE):
     with open("http_request.txt", "a") as f:
-        f.write(request.method+" "+request.req_url+" "+request.version+"\n")
+        f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
         f.write("Host: "+request.host+"\n")
         f.write("Authorization: "+request.auth+"\n")
         f.write("Accept: "+request.accept+"\n")
@@ -68,9 +68,9 @@ def write_delete_http(request:DELETE):
 def make_obj(method, body):
     request = GET_PUT_HEAD(method, 
                 input("Enter resource path: "), "HTTP/1.1", 
-                input("Enter hostname(Domain): "), "Mozilla/5.0", len(body),
+                input("Enter hostname(Domain): "), "Mozilla/5.0",
                 input("Enter accepted MIME: "), "en_US, en:q=0.9", input("Enter origin: "),
-                "keep_alive", body)
+                "keep_alive", len(body), body)
     return request
 
 def make_obj_OPTIONS(method):
@@ -98,27 +98,27 @@ def add_blank():
 def main():
     print("WELCOME TO THE INTERNET, Opt for a request type(GET, POST, PUT, OPTIONS, DELETE, HEAD)")
     method = input()
-    if(method=="GET"):
+    if(method.lower()=="get"):
         get_request = make_obj(method, "")
         write_http_mssg(get_request)
         add_blank()
-    elif(method=="PUT"):
+    elif(method.lower()=="put"):
         body = input("Enter the body:")
         put_request = make_obj(method, body)
         write_http_mssg(put_request)
         with open("http_request.txt", "a") as f:
-            f.write("Content-Length: "+put_request.content_lenght+"\n")
+            f.write(f"Content-Length: {put_request.content_lenght}\n")
             f.write("\n")
             f.write(put_request.body)
-    elif(method=="HEAD"):
+    elif(method.lower()=="head"):
         head_request = make_obj(method, "")
         write_http_mssg(head_request)
         add_blank()
-    elif(method=="DELETE"):
+    elif(method.lower()=="delete"):
         del_request = make_obj_DELETE(method)
         write_delete_http(del_request)
         add_blank()
-    elif(method=="OPTIONS"):
+    elif(method.lower()=="options"):
         option_request = make_obj_OPTIONS(method)
         write_preflight_http_check(option_request)
 
