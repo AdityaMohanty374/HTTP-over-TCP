@@ -12,7 +12,7 @@ class GET_PUT_HEAD:
         self.content_lenght = content_lenght
         self.body = body
 
-class preflight_request:#OPTIONS
+class OPTIONS:
     def __init__(self, method, req_url, version, host, accept, accept_lang, accept_encoding, connection, origin, access_control_request_methods, access_control_request_headers):
         self.method = method
         self.req_url = req_url
@@ -45,7 +45,7 @@ def write_http_mssg(request:GET_PUT_HEAD):
         f.write("Origin: "+request.origin+"\n")
         f.write("Connection: "+request.connection+"\n")
     
-def write_preflight_http_check(request:preflight_request):
+def write_preflight_http_check(request:OPTIONS):
     with open("http_request.txt", "a") as f:
         f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
         f.write("Host: "+request.host+"\n")
@@ -74,7 +74,7 @@ def make_obj(method, body):
     return request
 
 def make_obj_OPTIONS(method):
-    request = preflight_request(method, 
+    request = OPTIONS(method, 
                 input("Enter resource path: "), "HTTP/1.1",
                 input("Enter hostname(Domain): "), 
                 input("Enter accepted MIME: "), "en_US, en:q=0.9",
