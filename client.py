@@ -12,6 +12,18 @@ class GET_PUT_HEAD:
         self.content_lenght = content_lenght
         self.body = body
 
+class POST:
+    def __init__(self, method, req_url, version, host, user_agent, content_type, content_lenght, auth, accept):
+        self.method = method
+        self.req_url = req_url
+        self.version = version
+        self.host = host
+        self.user_agent = user_agent
+        self.content_type = content_type
+        self.content_lenght = content_lenght
+        self.auth = auth
+        self.accept = accept
+        
 class OPTIONS:
     def __init__(self, method, req_url, version, host, accept, accept_lang, accept_encoding, connection, origin, access_control_request_methods, access_control_request_headers):
         self.method = method
@@ -65,6 +77,16 @@ def write_delete_http(request:DELETE):
         f.write("Authorization: "+request.auth+"\n")
         f.write("Accept: "+request.accept+"\n")
 
+def write_post_http(request:POST):
+    with open("http_request.txt", "a") as f:
+        f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
+        f.write("Host: "+request.host+"\n")
+        f.write("User-Agent: "+request.user_agent+"\n")
+        f.write("Content-Type: "+request.content_type+"\n")
+        f.write(f"Content-Length: {request.content_lenght} \n")
+        f.write("Authorization: "+request.auth+"\n")
+        f.write("Accept: "+request.accept+"\n")
+
 def make_obj(method, body):
     request = GET_PUT_HEAD(method, 
                 input("Enter resource path: "), "HTTP/1.1", 
@@ -91,36 +113,20 @@ def make_obj_DELETE(method):
                 input("Enter accepted MIME: "))
     return request
 
+def make_obj_POST(method:str, body:bytes):
+    request = POST(method, 
+                input("Enter resource path: "), "HTTP/1.1",
+                input("Enter hostname(Domain): "),"Mozilla/5.0",
+                input("Enter MIME Type to send: "), len(list(body)),
+                input("Authorization [<user> <pwd>]:"), 
+                input("Enter accepted MIME: "))
+    return request
+    
+def convert_to_bytes(path:str)->bytes:
+    with open(path, "rb") as f:
+        data = f.read()
+    return data
+
 def add_blank():
     with open("http_request.txt", "a") as f:
         f.write("\n")
-
-def main():
-    print("WELCOME TO THE INTERNET, Opt for a request type(GET, POST, PUT, OPTIONS, DELETE, HEAD)")
-    method = input()
-    if(method.lower()=="get"):
-        get_request = make_obj(method, "")
-        write_http_mssg(get_request)
-        add_blank()
-    elif(method.lower()=="put"):
-        body = input("Enter the body:")
-        put_request = make_obj(method, body)
-        write_http_mssg(put_request)
-        with open("http_request.txt", "a") as f:
-            f.write(f"Content-Length: {put_request.content_lenght}\n")
-            f.write("\n")
-            f.write(put_request.body)
-    elif(method.lower()=="head"):
-        head_request = make_obj(method, "")
-        write_http_mssg(head_request)
-        add_blank()
-    elif(method.lower()=="delete"):
-        del_request = make_obj_DELETE(method)
-        write_delete_http(del_request)
-        add_blank()
-    elif(method.lower()=="options"):
-        option_request = make_obj_OPTIONS(method)
-        write_preflight_http_check(option_request)
-
-if __name__ == "__main__":
-    main()
