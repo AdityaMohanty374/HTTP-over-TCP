@@ -15,6 +15,10 @@ with open("http_get_received.txt", "wb") as f:
         if not data:
             break
         f.write(data)
+    
+with open("cat.png", "rb") as f:
+    while c := f.read(1024):
+        conn.sendall(c)
 
 conn.close()
 server.close()
