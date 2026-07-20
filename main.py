@@ -7,35 +7,20 @@ def main():
     print("WELCOME TO THE INTERNET, Opt for a request type(GET, POST, PUT, OPTIONS, DELETE, HEAD)")
     method = input()
     if(method.lower()=="get"):
-        get_request = client.make_obj_GPH(method, "")
-        client.write_gph_http(get_request)
-        client.add_blank()
+        client.get("")
     elif(method.lower()=="put"):
         body = input("Enter the body:")
-        put_request = client.make_obj_GPH(method, body)
-        client.write_gph_http(put_request)
-        with open("http_request.txt", "a") as f:
-            f.write(f"Content-Length: {put_request.content_lenght}\n\n")
-            f.write(put_request.body)
+        client.put(body)
     elif(method.lower()=="head"):
-        head_request = client.make_obj_GPH(method, "")
-        client.write_gph_http(head_request)
-        client.add_blank()
+        client.head("")
     elif(method.lower()=="delete"):
-        del_request = client.make_obj_DELETE(method)
-        client.write_delete_http(del_request)
-        client.add_blank()
+        client.delete()
     elif(method.lower()=="options"):
-        option_request = client.make_obj_OPTIONS(method)
-        client.write_options_http(option_request)
+        client.options()
     elif(method.lower()=="post"):
         path = input("Enter the path to file: ")
         body = client.convert_to_bytes(path)
-        post_request = client.make_obj_POST(method, body)
-        client.write_post_http(post_request)
-        client.add_blank()
-        with open("http_request.txt", "a") as f:
-            f.write(path)
+        client.post(path, body)
     else:
         print("Undefined Method")
 if __name__ == "__main__":

@@ -136,6 +136,40 @@ def make_obj_POST(method:str, body:bytes):
                 input("Enter accepted MIME: "))
     return request
     
+def get(body:str)->None:
+    request = make_obj_GPH("GET", body)
+    write_gph_http(request)
+    add_blank()
+
+def put(body:str)->None:
+    request = make_obj_GPH("PUT", body)
+    write_gph_http(request)
+    with open("http_request.txt", "a") as f:
+        f.write(f"Content-Length: {request.content_lenght}\n\n")
+        f.write(request.body+"\n\n")
+
+def head(body:str)->None:
+    request = make_obj_GPH("HEAD", "")
+    write_gph_http(request)
+    add_blank()
+
+def delete()->None:
+    request = make_obj_DELETE("DELETE")
+    write_delete_http(request)
+    add_blank()
+
+def options()->None:
+    request = make_obj_OPTIONS("OPTIONS")
+    write_options_http(request)
+    add_blank()
+
+def post(path:str, body:bytes):
+    request = make_obj_POST("POST", body)
+    write_post_http(request)
+    add_blank()
+    with open("http_request.txt", "a") as f:
+        f.write(path+"\n\n")
+
 def convert_to_bytes(path:str)->bytes:
     with open(path, "rb") as f:
         data = f.read()
