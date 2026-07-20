@@ -47,47 +47,61 @@ class DELETE:
         self.auth = auth
         self.accept = accept
 
-def write_http_mssg(request:GET_PUT_HEAD):
+def write_gph_http(request:GET_PUT_HEAD):
+    HEADERS = [
+        ("Host", "host"),
+        ("User-Agent", "user_agent"),
+        ("Accept", "accept"),
+        ("Accept-Language", "accept_lang"),
+        ("Origin", "origin"),
+        ("Connection", "connection"),
+    ]
     with open("http_request.txt", "a") as f:
-        f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
-        f.write("Host: "+request.host+"\n")
-        f.write("User-Agent: "+request.user_agent+"\n")
-        f.write("Accept: "+request.accept+"\n")
-        f.write("Accept-Language: "+request.accept_lang+"\n")
-        f.write("Origin: "+request.origin+"\n")
-        f.write("Connection: "+request.connection+"\n")
+        f.write(f"{request.method.upper()} {request.req_url} {request.version}\n")
+        for name, attr in HEADERS:
+            f.write(f"{name}: {getattr(request, attr)}\n")
     
-def write_preflight_http_check(request:OPTIONS):
+def write_options_http(request:OPTIONS):
+    HEADERS = [
+        ("Host", "host"),
+        ("Accept", "accept"),
+        ("Accept-Language", "accept_lang"),
+        ("Connection", "connection"),
+        ("Origin", "origin"),
+        ("Access Control Request Method", "access_control_request_methods"),
+        ("Access Control Request Header", "access_control_request_headers"),
+    ]
     with open("http_request.txt", "a") as f:
-        f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
-        f.write("Host: "+request.host+"\n")
-        f.write("Accept: "+request.accept+"\n")
-        f.write("Accept-Language: "+request.accept_lang+"\n")
-        f.write("Accept-Encoding: "+request.accept_encoding+"\n")
-        f.write("Connection: "+request.connection+"\n")
-        f.write("Origin: "+request.origin+"\n")
-        f.write("Access Control Request Method: "+request.access_control_request_methods+"\n")
-        f.write("Access Control Request Header: "+request.access_control_request_headers+"\n")
-        f.write("\n")
+        f.write(f"{request.method.upper()} {request.req_url} {request.version}\n")
+        for name, attr in HEADERS:
+            f.write(f"{name}: {getattr(request, attr)}\n")
 
 def write_delete_http(request:DELETE):
+    HEADERS = [
+        ("Host", "host"),
+        ("Authorization", "auth"),
+        ("Accept", "accept"),
+    ]
     with open("http_request.txt", "a") as f:
-        f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
-        f.write("Host: "+request.host+"\n")
-        f.write("Authorization: "+request.auth+"\n")
-        f.write("Accept: "+request.accept+"\n")
+        f.write(f"{request.method.upper()} {request.req_url} {request.version}\n")
+        for name, attr in HEADERS:
+            f.write(f"{name}: {getattr(request, attr)}\n")
 
 def write_post_http(request:POST):
+    HEADERS = [
+        ("Host", "host"),
+        ("User-Agent", "user_agent"),
+        ("Content-Type", "content_type"),
+        ("Content-Length", "content_lenght"), 
+        ("Authorization", "auth"),
+        ("Accept", "accept"),
+    ]
     with open("http_request.txt", "a") as f:
-        f.write(request.method.upper()+" "+request.req_url+" "+request.version+"\n")
-        f.write("Host: "+request.host+"\n")
-        f.write("User-Agent: "+request.user_agent+"\n")
-        f.write("Content-Type: "+request.content_type+"\n")
-        f.write(f"Content-Length: {request.content_lenght} \n")
-        f.write("Authorization: "+request.auth+"\n")
-        f.write("Accept: "+request.accept+"\n")
+        f.write(f"{request.method.upper()} {request.req_url} {request.version}\n")
+        for name, attr in HEADERS:
+            f.write(f"{name}: {getattr(request, attr)}\n")
 
-def make_obj(method, body):
+def make_obj_GPH(method, body):
     request = GET_PUT_HEAD(method, 
                 input("Enter resource path: "), "HTTP/1.1", 
                 input("Enter hostname(Domain): "), "Mozilla/5.0",
