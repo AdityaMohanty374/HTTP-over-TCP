@@ -136,6 +136,15 @@ def make_obj_POST(method:str, body:bytes):
                 input("Enter accepted MIME: "))
     return request
     
+def convert_to_bytes(path:str)->bytes:
+    with open(path, "rb") as f:
+        data = f.read()
+    return data
+
+def add_blank():
+    with open("http_request.txt", "a") as f:
+        f.write("\n")
+        
 def get(body:str)->None:
     request = make_obj_GPH("GET", body)
     write_gph_http(request)
@@ -163,18 +172,11 @@ def options()->None:
     write_options_http(request)
     add_blank()
 
-def post(path:str, body:bytes):
+def post():
+    path = input("Enter the path to file: ")
+    body = convert_to_bytes(path)
     request = make_obj_POST("POST", body)
     write_post_http(request)
     add_blank()
     with open("http_request.txt", "a") as f:
         f.write(path+"\n\n")
-
-def convert_to_bytes(path:str)->bytes:
-    with open(path, "rb") as f:
-        data = f.read()
-    return data
-
-def add_blank():
-    with open("http_request.txt", "a") as f:
-        f.write("\n")

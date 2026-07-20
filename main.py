@@ -18,9 +18,7 @@ def main():
     elif(method.lower()=="options"):
         client.options()
     elif(method.lower()=="post"):
-        path = input("Enter the path to file: ")
-        body = client.convert_to_bytes(path)
-        client.post(path, body)
+        client.post()
     else:
         print("Undefined Method")
 if __name__ == "__main__":

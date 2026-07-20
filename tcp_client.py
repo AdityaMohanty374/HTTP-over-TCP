@@ -1,17 +1,32 @@
 import socket
+import client
 
-client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client.connect(("localhost", 9000))
+def main():
+    client_tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    client_tcp.connect(("localhost", 9000))
 
-with open("http_get.txt", "rb") as f:
-    while c := f.read(1024):
-        client.sendall(c)
+    method = input("WELCOME TO THE INTERNET, Opt for a request type(GET, POST, PUT, OPTIONS, DELETE, HEAD)")
+    match method.lower():
+        case "get":     client.get("")
+        case "put":     client.put(input("Enter the body: "))
+        case "head":    client.head("")
+        case "delete":  client.delete()
+        case "options": client.options()
+        case "post":    client.post()
+        case _:         print("Undefined Method")
+    
+    with open("http_request.txt", "rb") as f:
+        while c := f.read(1024):
+            client_tcp.sendall(c)
+    
+    with open("cat_received", "wb") as f:
+        while True:
+            data = client_tcp.recv(1024)
+            if not data:
+                break
+            f.write(data)
+    
+    client_tcp.close()
 
-with open("cat_received", "wb") as f:
-    while True:
-        data = client.recv(1024)
-        if not data:
-            break
-        f.write(data)
-        
-client.close()
+if __name__ == "__main__":
+    main()
