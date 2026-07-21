@@ -172,7 +172,7 @@ def options()->None:
     write_options_http(request)
     add_blank()
 
-def post():
+def post()->str:
     path = input("Enter the path to file: ")
     body = convert_to_bytes(path)
     request = make_obj_POST("POST", body)
@@ -180,3 +180,4 @@ def post():
     add_blank()
     with open("http_request.txt", "a") as f:
         f.write(path+"\n\n")
+    return path
