@@ -57,9 +57,9 @@ def write_gph_http(request:GET_PUT_HEAD):
         ("Connection", "connection"),
     ]
     with open("http_request.txt", "a") as f:
-        f.write(f"{request.method.upper()} {request.req_url} {request.version}\n")
+        f.write(f"{request.method.upper()} {request.req_url} {request.version}\r\n")
         for name, attr in HEADERS:
-            f.write(f"{name}: {getattr(request, attr)}\n")
+            f.write(f"{name}: {getattr(request, attr)}\r\n")
     
 def write_options_http(request:OPTIONS):
     HEADERS = [
@@ -72,9 +72,9 @@ def write_options_http(request:OPTIONS):
         ("Access Control Request Header", "access_control_request_headers"),
     ]
     with open("http_request.txt", "a") as f:
-        f.write(f"{request.method.upper()} {request.req_url} {request.version}\n")
+        f.write(f"{request.method.upper()} {request.req_url} {request.version}\r\n")
         for name, attr in HEADERS:
-            f.write(f"{name}: {getattr(request, attr)}\n")
+            f.write(f"{name}: {getattr(request, attr)}\r\n")
 
 def write_delete_http(request:DELETE):
     HEADERS = [
@@ -83,9 +83,9 @@ def write_delete_http(request:DELETE):
         ("Accept", "accept"),
     ]
     with open("http_request.txt", "a") as f:
-        f.write(f"{request.method.upper()} {request.req_url} {request.version}\n")
+        f.write(f"{request.method.upper()} {request.req_url} {request.version}\r\n")
         for name, attr in HEADERS:
-            f.write(f"{name}: {getattr(request, attr)}\n")
+            f.write(f"{name}: {getattr(request, attr)}\r\n")
 
 def write_post_http(request:POST):
     HEADERS = [
@@ -97,9 +97,9 @@ def write_post_http(request:POST):
         ("Accept", "accept"),
     ]
     with open("http_request.txt", "a") as f:
-        f.write(f"{request.method.upper()} {request.req_url} {request.version}\n")
+        f.write(f"{request.method.upper()} {request.req_url} {request.version}\r\n")
         for name, attr in HEADERS:
-            f.write(f"{name}: {getattr(request, attr)}\n")
+            f.write(f"{name}: {getattr(request, attr)}\r\n")
 
 def make_obj_GPH(method, body):
     request = GET_PUT_HEAD(method, 
