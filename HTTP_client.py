@@ -60,18 +60,17 @@ def validate(request:HTTPRequest):
             raise ValueError("Add content length")
         if "Content-Type" not in request.headers.keys():
             raise ValueError("Add content type")
-        
-    #Validating CORS Requests
+        #Validating CORS Requests
+        if request.headers["Content-Type"] not in safelisted_content_type: cross_origin_flag = True
 
-    if request.header["Content-Type"] not in safelisted_content_type: cross_origin_flag = True
-    for header in request.header.keys():
+    for header in request.headers.keys():
         if header not in safelisted_CORS:
             cross_origin_flag = True
             break
     if cross_origin_flag==True:
         print("Cross-Origin Implication detected, initiating preflight request")
         preflight_req=initiate_CORS_preflight(request=request, safe_CORS=safelisted_CORS)
-
+        
 def initiate_CORS_preflight(request:HTTPRequest, safe_CORS:list)->HTTPRequest:
     validate_origin(request)
     CORS_request=HTTPRequest(
@@ -80,7 +79,7 @@ def initiate_CORS_preflight(request:HTTPRequest, safe_CORS:list)->HTTPRequest:
                         version="HTTP/1.1")
     CORS_request.headers["Origin"] = request.headers["Origin"]
     CORS_request.headers["Access-Control-Request-Method"] = request.method
-    CORS_request.headers["Access-Control-Request-Headers"] = [header for header in request.header.keys() if header not in safe_CORS]
+    CORS_request.headers["Access-Control-Request-Headers"] = [header for header in request.headers.keys() if header not in safe_CORS]
     #above logic simplifies as follows
     '''
     l = [] 
