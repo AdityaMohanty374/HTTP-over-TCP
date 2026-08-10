@@ -40,11 +40,10 @@ class HTTPResponse:
             if Path(ROOT+path).exists():
                 #File found and successfully served
                 self.status_code = 200
-                self.reason_phrase = STATUS_CODES[self.status_code]
             else:
                 #Request resource wasnt found
                 self.status_code = 404
-                self.reason_phrase = STATUS_CODES[self.status_code]
+            self.reason_phrase = STATUS_CODES[self.status_code]
             return
         if method=="PUT" or method=="POST":
             if Path(ROOT+path).exists():
@@ -52,7 +51,7 @@ class HTTPResponse:
                 self.status_code = 201
             else: 
                 self.status_code = 200
-                self.reason_phrase = STATUS_CODES[self.status_code]
+            self.reason_phrase = STATUS_CODES[self.status_code]
             return
         if method in FORBIDDEN_METHODS:
             #You received a method/feature your server doesn't implement
@@ -85,8 +84,10 @@ class HTTPResponse:
             return data
     
     def assign_body(self, path):
-        if(self.status_code!=204):
+        if self.status_code not in [204, 404]:
             self.body = self.convert_to_bytes(ROOT+path)
+            return
+        self.body=None
 
     @property
     def content_length(self):
@@ -119,10 +120,10 @@ def validate(response:HTTPResponse)->HTTPResponse:
 def save_response(response:HTTPResponse):
     num = 1;
 
-    while Path(f"/history/response_{num:003d}").exists():
+    while Path(f"history/response_{num:03d}").exists():
         num+=1
 
-    folder = Path(f"/history/response_{num:003d}")
+    folder = Path(f"history/response_{num:03d}")
     folder.mkdir(parents=True)
 
     with open(folder/"header.txt", "w") as f:
@@ -131,8 +132,10 @@ def save_response(response:HTTPResponse):
             f.write(f"{key}: {value}\r\n")
         f.write("\r\n")
 
-    with open(folder/"body.bin", "wb") as f:
-        f.write(response.body)
+    if response.body is not None:
+        with open(folder/"body.bin", "wb") as f:
+            f.write(response.body)
+    
                 
 
     

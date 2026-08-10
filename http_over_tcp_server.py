@@ -3,7 +3,7 @@ from HTTP_Server import HTTPResponse
 import HTTP_Server
 
 server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-server.bind(("localhost", 8080))
+server.bind(("localhost", 8081))
 print("Waiting for connection...")
 server.listen(1)
 endpoint = b"\x00\xF1\xAB\x9B"
@@ -52,7 +52,11 @@ for key,value in response.headers.items():
     response_header+=f"{key}: {value}\r\n"
 response_header+="\r\n"
 
-client.sendall(response_header.encode()+response.body)
+HTTP_Server.save_response(response=response)
+
+client.sendall(response_header.encode())
+if response.body!=None:
+    client.sendall(response.body)
 
 
 client.close()

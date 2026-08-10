@@ -40,7 +40,7 @@ class HTTPRequest:
     def content_length(self):
         return len(self.body)
 
-def validate(request:HTTPRequest):
+def validate(request:HTTPRequest)->HTTPRequest:
     safelisted_CORS_headers = {"accept", "accept-language", "content-language", "range", "content-type"}
     safelisted_CORS_methods = {"GET", "HEAD", "POST"}
     safelisted_content_type = {"application/x-www-form-urlencoded", "multipart/form-data", "text/plain"}
@@ -56,13 +56,13 @@ def validate(request:HTTPRequest):
         CORS_flag = True
     if request.body!=None:
         if "Content-Length" not in request.headers.keys():
-            raise ValueError("Add content length")
+            request.headers["Content-Length"] = request.content_length
     if CORS_flag:
         print("Cross-Origin Implication detected, Checking preflight request requirements...")
         if request.method not in safelisted_CORS_methods:
             initiate_CORS_preflight_flag = True
         for header in request.headers.keys():
-            if header not in safelisted_CORS_headers and header!="Origin": 
+            if header.lower() not in safelisted_CORS_headers and header.lower()!="origin": 
                 initiate_CORS_preflight_flag = True
         if "Content-Type" in request.headers.keys():
             if request.headers["Content-Type"] not in safelisted_content_type:
@@ -70,6 +70,9 @@ def validate(request:HTTPRequest):
         if initiate_CORS_preflight_flag:
             preflight_req=initiate_CORS_preflight(request=request, safe_CORS=safelisted_CORS_headers)
             save_request(preflight_req)
+            return preflight_req
+    return request
+    
         
 def initiate_CORS_preflight(request:HTTPRequest, safe_CORS_headers:set)->HTTPRequest:
     forbidden_headers = {
