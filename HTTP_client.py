@@ -16,7 +16,7 @@ class HTTPRequest:
         self.req_url = input("Enter server URL: ")
 
     def add_header(self):
-        key = input("Header Field Name: ").capitalize()
+        key = input("Header Field Name: ")
         value = input("Header Field Value: ")
         self.headers[key] = value
 
@@ -41,67 +41,83 @@ class HTTPRequest:
         return len(self.body)
 
 def validate(request:HTTPRequest):
-    safelisted_CORS = ["Accept", "Accept-Language", "Content-Language", "Range", "Content-Type"]
-    safelisted_content_type = ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"]
-    cross_origin_flag = False
+    safelisted_CORS_headers = {"accept", "accept-language", "content-language", "range", "content-type"}
+    safelisted_CORS_methods = {"GET", "HEAD", "POST"}
+    safelisted_content_type = {"application/x-www-form-urlencoded", "multipart/form-data", "text/plain"}
+    CORS_flag = False
+    initiate_CORS_preflight_flag = False
     if request.version!="HTTP/1.1":
         raise ValueError("Unsupported HTTP Version")
-    if request.method not in ["GET", "PUT", "HEAD", "POST", "DELETE", "OPTIONS"]:
+    if request.method not in {"GET", "PUT", "HEAD", "POST", "DELETE", "OPTIONS"}:
         raise ValueError("Unsupported Method")
     if "Host" not in request.headers.keys():
         raise ValueError("Host header required")
-    #accept header isnt necessary
-    '''
-    if "Accept" not in request.headers.keys():
-        raise ValueError("Accept header required")
-    '''
+    if "Origin" in request.headers.keys():
+        CORS_flag = True
     if request.body!=None:
         if "Content-Length" not in request.headers.keys():
             raise ValueError("Add content length")
-        if "Content-Type" not in request.headers.keys():
-            raise ValueError("Add content type")
-        #Validating CORS Requests
-        if request.headers["Content-Type"] not in safelisted_content_type: cross_origin_flag = True
-
-    for header in request.headers.keys():
-        if header not in safelisted_CORS:
-            cross_origin_flag = True
-            break
-    if cross_origin_flag==True:
-        print("Cross-Origin Implication detected, initiating preflight request")
-        preflight_req=initiate_CORS_preflight(request=request, safe_CORS=safelisted_CORS)
+    if CORS_flag:
+        print("Cross-Origin Implication detected, Checking preflight request requirements...")
+        if request.method not in safelisted_CORS_methods:
+            initiate_CORS_preflight_flag = True
+        for header in request.headers.keys():
+            if header not in safelisted_CORS_headers and header!="Origin": 
+                initiate_CORS_preflight_flag = True
+        if "Content-Type" in request.headers.keys():
+            if request.headers["Content-Type"] not in safelisted_content_type:
+                initiate_CORS_preflight_flag = True
+        if initiate_CORS_preflight_flag:
+            preflight_req=initiate_CORS_preflight(request=request, safe_CORS=safelisted_CORS_headers)
+            save_request(preflight_req)
         
-def initiate_CORS_preflight(request:HTTPRequest, safe_CORS:list)->HTTPRequest:
-    validate_origin(request)
-    CORS_request=HTTPRequest(
-                        method="OPTIONS", 
-                        req_url=request.req_url,
-                        version="HTTP/1.1")
+def initiate_CORS_preflight(request:HTTPRequest, safe_CORS_headers:set)->HTTPRequest:
+    forbidden_headers = {
+        "accept-charset",
+        "accept-encoding",
+        "access-control-request-headers",
+        "access-control-request-method",
+        "connection",
+        "content-length",
+        "cookie",
+        "cookie2",
+        "date",
+        "dnt",
+        "expect",
+        "host",
+        "keep-alive",
+        "origin",
+        "referer",
+        "te",
+        "trailer",
+        "transfer-encoding",
+        "upgrade",
+        "via"
+    }
+    CORS_request=HTTPRequest(method="OPTIONS", req_url=request.req_url,version="HTTP/1.1")
     CORS_request.headers["Origin"] = request.headers["Origin"]
     CORS_request.headers["Access-Control-Request-Method"] = request.method
-    CORS_request.headers["Access-Control-Request-Headers"] = [header for header in request.headers.keys() if header not in safe_CORS]
+    CORS_request.headers["Access-Control-Request-Headers"] = ", ".join([
+        header 
+        for header in request.headers.keys() 
+        if header.lower() not in safe_CORS_headers 
+        and header.lower() not in forbidden_headers
+        ])
     #above logic simplifies as follows
     '''
     l = [] 
     for x in request.headers[]: 
-        if x not in safe_cors[]: 
+        if x not in safe_cors[] and not "Origin": 
             l.append(x)
     '''
     validate_CORS_preflight(request=CORS_request)
-    save_request(request=CORS_request)
     return CORS_request
 
 def validate_CORS_preflight(request:HTTPRequest):
-    if "Origin" not in request.headers.keys():
-        raise ValueError("Origin header required")
     if "Access-Control-Request-Method" not in request.headers.keys():
         raise ValueError("Access-Control-Request-Method header required")
     if "Access-Control-Request-Headers" not in request.headers.keys():
         raise ValueError("Access-Control-Request-Headers header required")
-
-def validate_origin(request:HTTPRequest):
-    if "Origin" not in request.headers.keys():
-        raise ValueError("Origin header required")
 
 def save_request(request:HTTPRequest):
     num = 1
@@ -115,6 +131,7 @@ def save_request(request:HTTPRequest):
         f.write(f"{request.method} {request.req_url} {request.version}\r\n")
         for key in request.headers.keys():
             f.write(f"{key}: {request.headers[key]}\r\n")
+        f.write("\r\n")
 
     if request.path!="":
         with open(folder/"body.bin", "wb") as f:
