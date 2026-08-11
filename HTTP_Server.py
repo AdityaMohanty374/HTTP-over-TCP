@@ -1,20 +1,36 @@
 from pathlib import Path
 import datetime
+from HTTP_client import HTTPRequest
 
 ROOT = "/home/aditya_mohanty/Desktop"
 STATUS_CODES = {
-        200: "OK",
-        201: "Created",
-        204: "No Content",
-        400: "Bad Request",
-        403: "Forbidden",
-        404: "Not Found",
-        405: "Method Not Allowed",
-        500: "Internal Server Error",
-        501: "Not Implemented",
-        505: "HTTP Version Not Supported"
+    200: "OK",
+    201: "Created",
+    204: "No Content",
+    400: "Bad Request",
+    403: "Forbidden",
+    404: "Not Found",
+    405: "Method Not Allowed",
+    500: "Internal Server Error",
+    501: "Not Implemented",
+    505: "HTTP Version Not Supported"
     }
 FORBIDDEN_METHODS = {"TRACE", "PATCH", "CONNECT"}
+ALLOWED_ORIGIN = {
+    "http://example.com",
+    "http://myfrontend.com",
+    "http://joe-hardware.com"
+    }
+ALLOWED_HEADERS = {
+    "Authorization",
+    "Content-Type"
+}
+ALLOWED_METHODS = {
+    "GET",
+    "POST",
+    "PUT",
+    "DELETE"
+}
 
 class HTTPResponse:
     def __init__(self, version="", status_code=-1, reason_phrase="", headers=None, body=None):
@@ -27,7 +43,7 @@ class HTTPResponse:
     def assign_version(self, version):
         self.version = version
 
-    def assign_status_code_reason_phrase(self, method, bad_request, path:str):
+    def assign_status_code_reason_phrase(self, method:str, bad_request:bool, path:str, request_headers:dict):
         if bad_request:
             self.status_code = 400
             self.reason_phrase = STATUS_CODES[self.status_code]
@@ -45,10 +61,36 @@ class HTTPResponse:
                 self.status_code = 404
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
-        if method=="PUT" or method=="POST":
+        
+        if method == "OPTIONS":
+            #check for origin
+            if request_headers["Origins"] not in ALLOWED_ORIGIN:
+                self.headers["Access-Control-Allow-Origin"] = ", ".join([origin for origin in ALLOWED_ORIGIN])
+            else:
+                self.headers["Access-Control-Allow-Origin"] = request_headers["Origins"]
+            
+            #check for methods
+            if request_headers["Access-Control-Request-Method"] not in ALLOWED_METHODS:
+                self.headers["Access-Control-Allow-Methods"] = ", ".join([method for method in ALLOWED_METHODS])
+            else:
+                self.headers["Access-Control-Allow-Methods"] = request_headers["Access-Control-Request-Method"]
+            
+            #check for headers
+            if request_headers["Access-Control-Request-Headers"] not in ALLOWED_HEADERS:
+                self.headers["Access-Control-Allow-Headers"] = ", ".join([header for header in ALLOWED_HEADERS])
+            else:
+                self.headers["Access-Control-Allow-Headers"] = request_headers["Access-Control-Request-Headers"]
+
+            self.status_code = 204
+            self.reason_phrase = STATUS_CODES[self.status_code]
+            return
+            
+        if method=="PUT" or method=="POST": #PUT only implements text documents here
             if Path(ROOT+path).exists():
                 #Resource successfully created (mainly for POST/PUT)
                 self.status_code = 201
+                with open(ROOT+path, "w") as f:
+                    f.write("Need to implement...")
             else: 
                 self.status_code = 200
             self.reason_phrase = STATUS_CODES[self.status_code]
