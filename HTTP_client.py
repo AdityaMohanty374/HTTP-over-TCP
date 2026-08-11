@@ -13,7 +13,7 @@ class HTTPRequest:
         self.method = input("Method(GET, PUT, HEAD, POST, DELETE, OPTIONS): ").upper()
 
     def add_url(self):
-        self.req_url = input("Enter server URL: ")
+        self.req_url = input("Enter target: ")
 
     def add_header(self):
         key = input("Header Field Name: ")
@@ -36,6 +36,9 @@ class HTTPRequest:
         if self.path!="":
             self.body = self.convert_to_bytes(self.path)
 
+    def add_body_from_CLI(self):
+        self.body = input("Write the body text: ")
+
     @property
     def content_length(self):
         return len(self.body)
@@ -47,11 +50,35 @@ def validate(request:HTTPRequest)->HTTPRequest:
     CORS_flag = False
     initiate_CORS_preflight_flag = False
     if request.version!="HTTP/1.1":
-        raise ValueError("Unsupported HTTP Version")
+        print("Unsupported HTTP version, enforcing HTTP/1.1")
+        request.version = "HTTP/1.1"
+
     if request.method not in {"GET", "PUT", "HEAD", "POST", "DELETE", "OPTIONS"}:
         raise ValueError("Unsupported Method")
+    
     if "Host" not in request.headers.keys():
-        raise ValueError("Host header required")
+        print("Add \"Host\" header..")
+        request.add_header()
+
+    if request.body != None:
+        CONTENT_TYPES = {
+            "text/plain",
+            "text/html",
+            "application/json",
+            "application/pdf",
+            "image/png",
+            "image/jpeg",
+            "image/gif",
+            "audio/mpeg",
+            "video/mp4"
+        }
+        if "Content-Length" not in request.headers: request.headers["Content-Length"] = request.content_length
+        if "Content-Type" not in request.headers: 
+            print(CONTENT_TYPES)
+            request.headers["Content-Type"] = input("Choose(Type) Content-Type<type>/<subtype> from above: ")
+        if request.headers["Content-Type"] not in CONTENT_TYPES:
+            raise TypeError("Unsupported Content Type")
+
     if "Origin" in request.headers.keys():
         CORS_flag = True
     if request.body!=None:
@@ -68,7 +95,7 @@ def validate(request:HTTPRequest)->HTTPRequest:
             if request.headers["Content-Type"] not in safelisted_content_type:
                 initiate_CORS_preflight_flag = True
         if initiate_CORS_preflight_flag:
-            preflight_req=initiate_CORS_preflight(request=request, safe_CORS=safelisted_CORS_headers)
+            preflight_req=initiate_CORS_preflight(request=request, safe_CORS_headers=safelisted_CORS_headers)
             save_request(preflight_req)
             return preflight_req
     return request

@@ -29,8 +29,20 @@ ALLOWED_METHODS = {
     "GET",
     "POST",
     "PUT",
-    "DELETE"
+    "DELETE",
+    "OPTIONS"
 }
+CONTENT_TYPES = {
+    "text/plain",
+    "text/html",
+    "application/json",
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "audio/mpeg",
+    "video/mp4"
+}    
 
 class HTTPResponse:
     def __init__(self, version="", status_code=-1, reason_phrase="", headers=None, body=None):
@@ -43,7 +55,7 @@ class HTTPResponse:
     def assign_version(self, version):
         self.version = version
 
-    def assign_status_code_reason_phrase(self, method:str, bad_request:bool, path:str, request_headers:dict):
+    def assign_status_code_reason_phrase(self, method:str, bad_request:bool, path:str, request_headers:dict, request_body):
         if bad_request:
             self.status_code = 400
             self.reason_phrase = STATUS_CODES[self.status_code]
@@ -64,10 +76,10 @@ class HTTPResponse:
         
         if method == "OPTIONS":
             #check for origin
-            if request_headers["Origins"] not in ALLOWED_ORIGIN:
+            if request_headers["Origin"] not in ALLOWED_ORIGIN:
                 self.headers["Access-Control-Allow-Origin"] = ", ".join([origin for origin in ALLOWED_ORIGIN])
             else:
-                self.headers["Access-Control-Allow-Origin"] = request_headers["Origins"]
+                self.headers["Access-Control-Allow-Origin"] = request_headers["Origin"]
             
             #check for methods
             if request_headers["Access-Control-Request-Method"] not in ALLOWED_METHODS:
@@ -89,8 +101,8 @@ class HTTPResponse:
             if Path(ROOT+path).exists():
                 #Resource successfully created (mainly for POST/PUT)
                 self.status_code = 201
-                with open(ROOT+path, "w") as f:
-                    f.write("Need to implement...")
+                with open(ROOT+path, "wb") as f:
+                    f.write(request_body)
             else: 
                 self.status_code = 200
             self.reason_phrase = STATUS_CODES[self.status_code]
@@ -136,7 +148,7 @@ class HTTPResponse:
         return len(self.body)
 
 def validate(response:HTTPResponse)->HTTPResponse:
-    allowed_methods = {"GET", "PUT", "POST", "DELETE", "OPTIONS"}
+    
     if response.status_code not in STATUS_CODES:
         raise ValueError("Undefined Status Code")
     if response.status_code==204:
@@ -151,9 +163,13 @@ def validate(response:HTTPResponse)->HTTPResponse:
 
     if response.body is not None:
         response.headers["Content-Length"] = str(response.content_length)
+        print(CONTENT_TYPES)
+        response.headers["Content-Type"] = input("Choose(Type) Content-Type<type>/<subtype> from above: ")
+        if response.headers["Content-Type"] not in CONTENT_TYPES:
+            raise TypeError("Unsupported Content Type")
 
     if response.status_code == 405:
-        response.headers["Allow"]=", ".join(allowed_methods)
+        response.headers["Allow"]=", ".join(ALLOWED_METHODS)
 
     if "Date" not in response.headers.keys():
         response.headers["Date"] = datetime.datetime.now()
