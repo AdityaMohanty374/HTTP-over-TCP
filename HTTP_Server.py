@@ -1,6 +1,8 @@
 from pathlib import Path
 import datetime
-from HTTP_client import HTTPRequest
+import socket
+import Extract
+import http_body_parser
 
 ROOT = "/home/aditya_mohanty/Desktop"
 STATUS_CODES = {
@@ -22,8 +24,18 @@ ALLOWED_ORIGIN = {
     "http://joe-hardware.com"
     }
 ALLOWED_HEADERS = {
-    "Authorization",
-    "Content-Type"
+    "accept",
+    "accept-language",
+    "content-language",
+    "content-type",
+    "authorization",
+    "cache-control",
+    "if-match",
+    "if-none-match",
+    "if-modified-since",
+    "if-unmodified-since",
+    "range",
+    "x-requested-with",
 }
 ALLOWED_METHODS = {
     "GET",
@@ -88,7 +100,7 @@ class HTTPResponse:
                 self.headers["Access-Control-Allow-Methods"] = request_headers["Access-Control-Request-Method"]
             
             #check for headers
-            if request_headers["Access-Control-Request-Headers"] not in ALLOWED_HEADERS:
+            if request_headers["Access-Control-Request-Headers"].lower() not in ALLOWED_HEADERS:
                 self.headers["Access-Control-Allow-Headers"] = ", ".join([header for header in ALLOWED_HEADERS])
             else:
                 self.headers["Access-Control-Allow-Headers"] = request_headers["Access-Control-Request-Headers"]
@@ -147,7 +159,7 @@ class HTTPResponse:
     def content_length(self):
         return len(self.body)
 
-def validate(response:HTTPResponse)->HTTPResponse:
+def validate(response:HTTPResponse, path:str)->HTTPResponse:
     
     if response.status_code not in STATUS_CODES:
         raise ValueError("Undefined Status Code")
@@ -160,6 +172,8 @@ def validate(response:HTTPResponse)->HTTPResponse:
     if response.status_code==304:
         if response.body is not None:
             raise ValueError("304 response cannot contain a body")
+    if response.status_code==201:
+        response.headers["Location"] = ROOT+path
 
     if response.body is not None:
         response.headers["Content-Length"] = str(response.content_length)
@@ -194,6 +208,75 @@ def save_response(response:HTTPResponse):
         with open(folder/"body.bin", "wb") as f:
             f.write(response.body)
     
-                
-
+def receiveRequest(
+        requestData:bytes, 
+        endpoint:bytes, 
+        client:socket
+        ) -> tuple[dict, str, str, str, bool, bytes|None]:
     
+    while endpoint not in requestData:
+        chunk = client.recv(4096)
+        if not chunk:
+            break
+        requestData+=chunk
+
+    requestBoundary = requestData.find(b"\r\n\r\n")
+    requestHeaders = requestData[:requestBoundary].decode()
+    requestHeadersDict, requestMethod, requestTarget, requestVersion, badRequest = Extract.request(request_headers=requestHeaders)
+
+    if not badRequest:
+        if "Content-Length" in requestHeadersDict:
+            bodyLength = int(requestHeadersDict["Content-Length"])
+            requestBody = requestData[
+                requestBoundary + 4:
+                requestBoundary + 4 + bodyLength
+            ]
+            if "Content-Type" in requestHeadersDict:
+                http_body_parser.body_parser(
+                    body=requestBody,
+                    content_type=requestHeadersDict["Content-Type"]
+                )
+        else: 
+            requestBody = None
+
+        return requestHeadersDict, requestMethod, requestTarget, requestVersion, badRequest, requestBody
+
+    else:
+        raise InterruptedError("Problem parsing the request")
+    
+def build(
+        requestVersion:str,
+        requestMethod:str,
+        requestTarget:str,
+        badRequest:bool,
+        requestHeadersDict:str,
+        requestBody) -> HTTPResponse:
+    
+    response = HTTPResponse()
+    response.assign_version(version=requestVersion)
+    response.assign_status_code_reason_phrase(
+        method=requestMethod, 
+        bad_request=badRequest, 
+        path=requestTarget, 
+        request_headers=requestHeadersDict, 
+        request_body=requestBody
+        )
+    response.assign_body(requestTarget)
+    
+    response = validate(
+        response=response, 
+        path=requestTarget
+        )
+    return response
+
+def serialize(response:HTTPResponse)->bytes:
+    responseHeaders = f"{response.version} {response.status_code} {response.reason_phrase}\r\n"
+    for key,value in response.headers.items():
+        responseHeaders+=f"{key}: {value}\r\n"
+    responseHeaders+="\r\n"
+    
+    save_response(response=response)
+
+    return responseHeaders.encode()
+
+        

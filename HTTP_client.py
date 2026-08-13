@@ -1,4 +1,7 @@
 from pathlib import Path
+import Extract
+import http_body_parser
+import socket
 
 class HTTPRequest:
     def __init__(self, method="", req_url="", version="", path="", headers=None, body=None):
@@ -16,9 +19,12 @@ class HTTPRequest:
         self.req_url = input("Enter target: ")
 
     def add_header(self):
-        key = input("Header Field Name: ")
-        value = input("Header Field Value: ")
-        self.headers[key] = value
+        while True:
+            key = input("Header Field Name (Type end to finish): ")
+            if key.lower() == "end": 
+                return
+            value = input("Header Field Value: ")
+            self.headers[key] = value
 
     def add_version(self):
         self.version = "HTTP/"+input("HTTP Version: ")
@@ -37,13 +43,14 @@ class HTTPRequest:
             self.body = self.convert_to_bytes(self.path)
 
     def add_body_from_CLI(self):
-        self.body = input("Write the body text: ")
+        self.body = input("Write the body text: ").encode()
 
     @property
     def content_length(self):
         return len(self.body)
 
-def validate(request:HTTPRequest)->HTTPRequest:
+
+def validate(request:HTTPRequest)->tuple[HTTPRequest, HTTPRequest|None]:
     safelisted_CORS_headers = {"accept", "accept-language", "content-language", "range", "content-type"}
     safelisted_CORS_methods = {"GET", "HEAD", "POST"}
     safelisted_content_type = {"application/x-www-form-urlencoded", "multipart/form-data", "text/plain"}
@@ -81,7 +88,7 @@ def validate(request:HTTPRequest)->HTTPRequest:
 
     if "Origin" in request.headers.keys():
         CORS_flag = True
-    if request.body!=None:
+    if request.body is not None:
         if "Content-Length" not in request.headers.keys():
             request.headers["Content-Length"] = request.content_length
     if CORS_flag:
@@ -96,9 +103,8 @@ def validate(request:HTTPRequest)->HTTPRequest:
                 initiate_CORS_preflight_flag = True
         if initiate_CORS_preflight_flag:
             preflight_req=initiate_CORS_preflight(request=request, safe_CORS_headers=safelisted_CORS_headers)
-            save_request(preflight_req)
-            return preflight_req
-    return request
+            return request, preflight_req
+    return request, None
     
         
 def initiate_CORS_preflight(request:HTTPRequest, safe_CORS_headers:set)->HTTPRequest:
@@ -163,7 +169,67 @@ def save_request(request:HTTPRequest):
             f.write(f"{key}: {request.headers[key]}\r\n")
         f.write("\r\n")
 
-    if request.path!="":
+    if request.body is not None:
         with open(folder/"body.bin", "wb") as f:
             f.write(request.body)
     
+def build()-> tuple[HTTPRequest, HTTPRequest|None]:
+    request = HTTPRequest()
+    request.add_method()
+    request.add_url()
+    request.add_version()
+    request.add_path()
+    request.add_header()
+    if request.method=="PUT":
+        request.add_body_from_CLI()
+    else:
+        request.add_body()
+    request, preflight_request = validate(request=request)
+    if preflight_request is not None:
+        save_request(request=preflight_request)
+        save_request(request=request)
+    else:
+        save_request(request=request)
+    return request, preflight_request
+
+def serialize(request:HTTPRequest, preflight_request:HTTPRequest | None)->tuple[bytes, bytes | None]:
+    if preflight_request is not None:
+        preflight_headers = f"{preflight_request.method} {preflight_request.req_url} {preflight_request.version}\r\n"
+        for key, value in preflight_request.headers.items():
+            preflight_headers+=f"{key}: {value}\r\n"
+        preflight_headers+="\r\n"
+        preflight_headers = preflight_headers.encode()
+    else:
+        preflight_headers = None
+
+    request_headers = f"{request.method} {request.req_url} {request.version}\r\n"
+    for key, value in request.headers.items():
+        request_headers+=f"{key}: {value}\r\n"
+    request_headers+="\r\n"
+    request_headers = request_headers.encode()
+
+    return request_headers, preflight_headers
+
+def receiveResponse(responseData:bytes, endpoint:bytes, client:socket)->tuple[dict, str, bytes|None]:
+    while endpoint not in responseData:
+        chunk = client.recv(4096)
+        if not chunk:
+            break
+        responseData+=chunk
+
+    responseBoundary = responseData.find(b"\r\n\r\n")
+    responseHeaders = responseData[:responseBoundary].decode()
+    responseHeadersDict, responseStatusCode = Extract.response(response_headers=responseHeaders)
+    responseBody = b""
+    print(responseHeadersDict)
+    print(responseStatusCode)
+    if responseStatusCode not in {"204", "404"}:
+        bodyLength = int(responseHeadersDict["Content-Length"])
+        responseBody = responseData[responseBoundary+4:responseBoundary+4+bodyLength]
+        if responseStatusCode == "200":
+            http_body_parser.bodyParser(request_body=responseBody, content_type=responseHeadersDict["Content-Type"])
+    else:
+        responseBody = None
+        print("No body received")
+
+    return responseHeadersDict, responseStatusCode, responseBody
