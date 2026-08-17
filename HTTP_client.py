@@ -211,6 +211,7 @@ def serialize(request:HTTPRequest, preflight_request:HTTPRequest | None)->tuple[
     return request_headers, preflight_headers
 
 def receiveResponse(responseData:bytes, endpoint:bytes, client:socket)->tuple[dict, str, bytes|None]:
+    responseData=b""
     while endpoint not in responseData:
         chunk = client.recv(4096)
         if not chunk:
@@ -223,7 +224,7 @@ def receiveResponse(responseData:bytes, endpoint:bytes, client:socket)->tuple[di
     responseBody = b""
     print(responseHeadersDict)
     print(responseStatusCode)
-    if responseStatusCode not in {"204", "404"}:
+    if "Content-Length" in responseHeadersDict:
         bodyLength = int(responseHeadersDict["Content-Length"])
         responseBody = responseData[responseBoundary+4:responseBoundary+4+bodyLength]
         if responseStatusCode == "200":

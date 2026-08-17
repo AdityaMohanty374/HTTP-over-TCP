@@ -1,68 +1,59 @@
 from HTTP_client import HTTPRequest
 import HTTP_client
 import socket
+import sys
 
-client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client.connect(("localhost", 8080))
-request = HTTPRequest()
-endpoint = b"\x00\xF1\xAB\x9B"
-response_data = b""
+def validatePreflight(preflightRequest:HTTPRequest, responseHeaderDict:dict)->bool:
+    flag = False
+    if responseHeaderDict["Access-Control-Allow-Origin"] == preflightRequest.headers["Origin"]:
+        if responseHeaderDict["Access-Control-Allow-Methods"] == preflightRequest.headers["Access-Control-Request-Method"]:
+            if responseHeaderDict["Access-Control-Allow-Headers"] == preflightRequest.headers["Access-Control-Request-Headers"]:
+                flag = True
+    return flag
 
-#logic for sending request
-request, preflight_request = HTTP_client.build()
-request_headers, preflight_headers = HTTP_client.serialize(
-    request=request, 
-    preflight_request=preflight_request
+def send(client:socket, endpoint:bytes, responseData:bytes):
+    request, preflightRequest = HTTP_client.build()
+    requestHeaders, preflightHeaders = HTTP_client.serialize(
+        request=request, 
+        preflight_request=preflightRequest
+    )
+    if preflightRequest is not None:
+        client.sendall(preflightHeaders+endpoint)
+        responseHeaderDict, responseStatusCode, responseBody = receiveAndProcess(
+            responseData=responseData,
+            endpoint=endpoint,
+            client=client
+        )
+        if validatePreflight(preflightRequest=preflightRequest, responseHeaderDict=responseHeaderDict):
+            if request.body is not None:
+                client.sendall(requestHeaders+request.body+endpoint)
+            else:
+                client.sendall(requestHeaders+endpoint)
+        else:
+            sys.exit("Preflight Request Failed, Request cannot be completed")
+    else:
+        if request.body is not None:
+            client.sendall(requestHeaders+request.body+endpoint)
+        else:
+            client.sendall(requestHeaders+endpoint)
+
+def receiveAndProcess(responseData:bytes, endpoint:bytes, client:socket):
+    return HTTP_client.receiveResponse(
+        responseData=responseData, 
+        endpoint=endpoint, 
+        client=client
     )
 
-if preflight_request is None:
-    client.sendall(request_headers)
-    if request.body is not None: 
-        client.sendall(request.body)
-    client.sendall(endpoint)
-    #logic to receive response
-    responseHeaderDict, responseStatusCode, responseBody = HTTP_client.receiveResponse(
-        responseData=response_data, 
-        endpoint=endpoint, 
-        client=client)
-else:
-    #send preflight request
-    client.sendall(preflight_headers)
-    client.sendall(endpoint)
-    #logic to receive preflight response
-    responseHeaderDict, responseStatusCode, responseBody = HTTP_client.receiveResponse(
-        responseData=response_data, 
-        endpoint=endpoint, 
-        client=client)
-    #check for preflight success
-    if responseHeaderDict["Access-Control-Allow-Origin"] == request.headers["Origin"]:
-        if len(responseHeaderDict["Access-Control-Allow-Methods"])<=7:
-            allowedHeaders = {
-                responseHeaderDict["Access-Control-Allow-Headers"].lower().strip()
-            }
-            requestedHeaders = {
-                header.lower().strip()
-                for header in preflight_request.headers["Access-Control-Request-Headers"].split(", ")
-            }
-            print(allowedHeaders, requestedHeaders)
-            if requestedHeaders.issubset(allowedHeaders):
-                #preflight success, send org request
-                client.sendall(request_headers)
-                if request.body is not None: 
-                    client.sendall(request.body)
-                client.sendall(endpoint)
-                #logic to receive response
-                responseHeaderDict, responseStatusCode, responseBody = HTTP_client.receiveResponse(
-                    responseData=response_data, 
-                    endpoint=endpoint, 
-                    client=client)
-            else: 
-                print("Preflight Failed-1")
-        else: 
-            print("Preflight Failed-2")
-    else:
-        print("Preflight Failed-3")
+def main():
+    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    client.connect(("localhost", 8080))
+    request = HTTPRequest()
+    endpoint = b"\x00\xF1\xAB\x9B"
+    responseData = b""
+    send(client=client, endpoint=endpoint, responseData=responseData)
+    _, _, _ = receiveAndProcess(responseData=responseData, endpoint=endpoint, client=client)
+    client.close()
 
 
-
-client.close()
+if __name__=="__main__":
+    main()

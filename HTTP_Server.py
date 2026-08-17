@@ -111,12 +111,12 @@ class HTTPResponse:
             
         if method=="PUT" or method=="POST": #PUT only implements text documents here
             if Path(ROOT+path).exists():
-                #Resource successfully created (mainly for POST/PUT)
-                self.status_code = 201
-                with open(ROOT+path, "wb") as f:
-                    f.write(request_body)
-            else: 
                 self.status_code = 200
+            else:
+                self.status_code = 201
+
+            with open(Path(ROOT+path), "wb") as f:
+                f.write(request_body)
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
         if method in FORBIDDEN_METHODS:
@@ -145,9 +145,9 @@ class HTTPResponse:
 
     @staticmethod
     def convert_to_bytes(path):
-            with open(path, "rb") as f:
-                data = f.read()
-            return data
+        with open(path, "rb") as f:
+            data = f.read()
+        return data
     
     def assign_body(self, path):
         if self.status_code not in [204, 404]:
@@ -213,7 +213,7 @@ def receiveRequest(
         endpoint:bytes, 
         client:socket
         ) -> tuple[dict, str, str, str, bool, bytes|None]:
-    
+    requestData=b""
     while endpoint not in requestData:
         chunk = client.recv(4096)
         if not chunk:
@@ -232,7 +232,7 @@ def receiveRequest(
                 requestBoundary + 4 + bodyLength
             ]
             if "Content-Type" in requestHeadersDict:
-                http_body_parser.body_parser(
+                http_body_parser.bodyParser(
                     body=requestBody,
                     content_type=requestHeadersDict["Content-Type"]
                 )
@@ -261,8 +261,8 @@ def build(
         request_headers=requestHeadersDict, 
         request_body=requestBody
         )
-    response.assign_body(requestTarget)
-    
+    if requestMethod not in {"PUT", "POST", "OPTIONS"}:
+        response.assign_body(requestTarget)
     response = validate(
         response=response, 
         path=requestTarget
