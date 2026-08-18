@@ -10,6 +10,7 @@ STATUS_CODES = {
     201: "Created",
     204: "No Content",
     400: "Bad Request",
+    401: "Unauthorized",
     403: "Forbidden",
     404: "Not Found",
     405: "Method Not Allowed",
@@ -55,6 +56,13 @@ CONTENT_TYPES = {
     "audio/mpeg",
     "video/mp4"
 }    
+ALLOWED_USERS = {
+    "Aditya": "adi123",
+    "cow": "moo12",
+    "dog": "woofwoof",
+    "cat": "meow69",
+    "bro": "imhim"
+}
 
 class HTTPResponse:
     def __init__(self, version="", status_code=-1, reason_phrase="", headers=None, body=None):
@@ -109,7 +117,7 @@ class HTTPResponse:
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
             
-        if method=="PUT" or method=="POST": #PUT only implements text documents here
+        if method=="PUT": #PUT only implements text documents here
             if Path(ROOT+path).exists():
                 self.status_code = 200
             else:
@@ -119,6 +127,31 @@ class HTTPResponse:
                 f.write(request_body)
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
+        if method == "POST":
+            if "Authorization" not in request_headers:
+                self.status_code=401
+                print("Authorization Required")
+            else:
+                user = request_headers["Authorization"].split()[0]
+                pwd = request_headers["Authorization"].split()[1]
+                if user not in ALLOWED_USERS:
+                    self.status_code=403
+                    print("User not in database")
+                else:
+                    if ALLOWED_USERS[user] != pwd:
+                        self.status_code=403
+                        print("Wrong password, try again")
+                    else:
+                        if not Path(ROOT+path).exists():
+                            self.status_code = 201
+                        else: 
+                            self.status_code = 200
+
+                        with open(Path(ROOT+path), "wb") as f:
+                            f.write(request_body)
+            self.reason_phrase = STATUS_CODES[self.status_code]
+            return
+
         if method in FORBIDDEN_METHODS:
             #You received a method/feature your server doesn't implement
             self.status_code = 501
@@ -263,6 +296,7 @@ def build(
         )
     if requestMethod not in {"PUT", "POST", "OPTIONS"}:
         response.assign_body(requestTarget)
+
     response = validate(
         response=response, 
         path=requestTarget
