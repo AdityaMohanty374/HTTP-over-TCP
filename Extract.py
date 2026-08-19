@@ -13,10 +13,7 @@ def request(request_headers:str)->tuple[dict,str, str, str, bool]:
         flag=True
         raise SyntaxError("Request Parsing Error: Bad Request")
 
-    print("Method: ", request_method)
-    print("Target: ", request_target)
-    print("Version: ", request_version)
-    print(request_headers_dict)
+    print(request_headers)
     return request_headers_dict,request_method, request_target, request_version, flag
 
 def response(response_headers:str)->tuple[dict, str]:
@@ -31,7 +28,10 @@ def response(response_headers:str)->tuple[dict, str]:
     except:
         raise SyntaxError("Response Parsing Error: Bad Response")
 
+    if response_status_code == "403":
+        print("User not in database or wrong password, cannot perform delete operation")
+    if response_status_code == "401":
+        print("Authorization required")
 
-    print(response_ver+" "+response_status_code+" "+response_rp)
-    print(response_headers_dict)
+    print(response_headers)
     return response_headers_dict, response_status_code

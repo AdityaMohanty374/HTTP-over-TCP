@@ -4,7 +4,7 @@ import socket
 import Extract
 import http_body_parser
 
-ROOT = "/home/aditya_mohanty/Desktop"
+ROOT = "ROOTdir" #to be assigned
 STATUS_CODES = {
     200: "OK",
     201: "Created",
@@ -84,6 +84,7 @@ class HTTPResponse:
             self.status_code = 505
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
+            
         if method == "GET":
             if Path(ROOT+path).exists():
                 #File found and successfully served
@@ -92,6 +93,7 @@ class HTTPResponse:
                 #Request resource wasnt found
                 self.status_code = 404
             self.reason_phrase = STATUS_CODES[self.status_code]
+
             return
         
         if method == "OPTIONS":
@@ -127,20 +129,18 @@ class HTTPResponse:
                 f.write(request_body)
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
+        
         if method == "POST":
             if "Authorization" not in request_headers:
                 self.status_code=401
-                print("Authorization Required")
             else:
                 user = request_headers["Authorization"].split()[0]
                 pwd = request_headers["Authorization"].split()[1]
                 if user not in ALLOWED_USERS:
                     self.status_code=403
-                    print("User not in database")
                 else:
                     if ALLOWED_USERS[user] != pwd:
                         self.status_code=403
-                        print("Wrong password, try again")
                     else:
                         if not Path(ROOT+path).exists():
                             self.status_code = 201
@@ -151,9 +151,28 @@ class HTTPResponse:
                             f.write(request_body)
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
-
+        if method == "DELETE":
+            if "Authorization" not in request_headers:
+                self.status_code=401
+            else:
+                user = request_headers["Authorization"].split()[0]
+                pwd = request_headers["Authorization"].split()[1]
+                if user not in ALLOWED_USERS:
+                    self.status_code=403
+                else:
+                    if ALLOWED_USERS[user] != pwd:
+                        self.status_code=403
+                    else:
+                        if Path(ROOT+path).exists():
+                            Path(ROOT+path).unlink()
+                            self.status_code = 204
+                        else:
+                            self.status_code = 404
+            self.reason_phrase = STATUS_CODES[self.status_code]
+            return 
+        
         if method in FORBIDDEN_METHODS:
-            #You received a method/feature your server doesn't implement
+            #You received a method/feature your server doesn't allow
             self.status_code = 501
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
@@ -162,7 +181,7 @@ class HTTPResponse:
             self.status_code = 405
             self.reason_phrase = STATUS_CODES[self.status_code]
             return
-        if Path(ROOT+path).is_relative_to(Path(ROOT+"/Forbidden")):
+        if Path(ROOT+path).is_relative_to(Path(ROOT+"/Forbidden")): #can be changed
             #Access Denied
             self.status_code = 403
             self.reason_phrase = STATUS_CODES[self.status_code]
@@ -294,7 +313,7 @@ def build(
         request_headers=requestHeadersDict, 
         request_body=requestBody
         )
-    if requestMethod not in {"PUT", "POST", "OPTIONS"}:
+    if requestMethod not in {"PUT", "POST", "OPTIONS", "DELETE"}:
         response.assign_body(requestTarget)
 
     response = validate(

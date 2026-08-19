@@ -27,13 +27,14 @@ def processAndSend(requestHeadersDict, requestMethod, requestTarget, requestVers
 
 def main():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.bind(("localhost", 8080))
+    server.bind(("localhost", 8081)) #configure according to need, set localhost for testing
     print("Waiting for connection...")
     server.listen(1)
     endpoint = b"\x00\xF1\xAB\x9B"
     client, address = server.accept()
     print("Connected by: ", address)
     requestData = b""
+
     requestHeadersDict, requestMethod, requestTarget, requestVersion, badRequest, requestBody = receive(
         requestData=requestData, 
         endpoint=endpoint, 
@@ -49,12 +50,13 @@ def main():
         client, 
         endpoint
     ) 
-    requestHeadersDict, requestMethod, requestTarget, requestVersion, badRequest, requestBody = receive(
+    if requestMethod == "OPTIONS":
+        requestHeadersDict, requestMethod, requestTarget, requestVersion, badRequest, requestBody = receive(
             requestData=requestData, 
             endpoint=endpoint, 
             client=client
         )
-    processAndSend(
+        processAndSend(
             requestHeadersDict, 
             requestMethod, 
             requestTarget, 

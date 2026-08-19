@@ -222,8 +222,6 @@ def receiveResponse(responseData:bytes, endpoint:bytes, client:socket)->tuple[di
     responseHeaders = responseData[:responseBoundary].decode()
     responseHeadersDict, responseStatusCode = Extract.response(response_headers=responseHeaders)
     responseBody = b""
-    print(responseHeadersDict)
-    print(responseStatusCode)
     if "Content-Length" in responseHeadersDict:
         bodyLength = int(responseHeadersDict["Content-Length"])
         responseBody = responseData[responseBoundary+4:responseBoundary+4+bodyLength]
@@ -231,6 +229,6 @@ def receiveResponse(responseData:bytes, endpoint:bytes, client:socket)->tuple[di
             http_body_parser.bodyParser(request_body=responseBody, content_type=responseHeadersDict["Content-Type"])
     else:
         responseBody = None
-        print("No body received")
+        print("No body received from the server")
 
     return responseHeadersDict, responseStatusCode, responseBody

@@ -46,7 +46,7 @@ def receiveAndProcess(responseData:bytes, endpoint:bytes, client:socket):
 
 def main():
     client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    client.connect(("localhost", 8080))
+    client.connect(("localhost", 8081)) #configure according to need, set localhost for testing
     request = HTTPRequest()
     endpoint = b"\x00\xF1\xAB\x9B"
     responseData = b""
